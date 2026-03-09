@@ -28,17 +28,21 @@ import (
 func sanitizeFilename(name string) string {
 	// Characters to replace (illegal on Windows, problematic elsewhere)
 	replacer := strings.NewReplacer(
-		"?", "#",
-		":", "#",
-		"<", "",
-		">", "",
-		"\"", "'",
-		"/", "-",
-		"\\", "-",
-		"|", "-",
-		"*", "",
-	)
+    "?", "#",
+    ":", "#",
+    "<", "",
+    ">", "",
+    "\"", "'",
+    "/", "-",
+    "\\", "-",
+    "|", "-",
+    "*", "",
+    "\n", " ",  // Replace newline with underscore
+    "\r", " ",  // Replace carriage return with underscore
+    "\t", " ",  // Replace tab with underscore
+)
 	result := replacer.Replace(name)
+	result = strings.Join(strings.Fields(result), " ")  // Collapse multiple spaces/tabs to single space
 
 	// On Windows, also handle trailing dots and spaces which are problematic
 	if runtime.GOOS == "windows" {
