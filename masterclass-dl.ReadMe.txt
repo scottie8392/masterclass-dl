@@ -1,0 +1,11 @@
+#Build image with Dockerfile
+ls /mnt/user/appdata/masterclass-dl/Dockerfile
+cd /mnt/user/appdata/masterclass-dl
+docker build -t masterclass-dl:latest .
+
+#Save image in tar format for storage in iso share.
+docker save -o /mnt/user/iso/masterclass-dl.tar masterclass-dl:latest
+
+# "Unzip" image into dockers image repository.
+# Ready to build the container.
+docker load -i /mnt/user/iso/masterclass-dl.tar
