@@ -1115,6 +1115,7 @@ func download(client *http.Client, datDir string, outputDir string, downloadPdfs
 
 	if downloadPdfs && !metadataOnly {
 		fmt.Println("Downloading PDFs")
+		downloadClient := newDownloadClient(client.Jar)
 		for _, pdf := range class.AllPDFs {
 			pdfURL := pdf.URL
 			pdfTitle := pdf.Title
@@ -1162,23 +1163,7 @@ func download(client *http.Client, datDir string, outputDir string, downloadPdfs
 			}
 			req.Header.Set("Referer", "https://www.masterclass.com/classes/"+classSlug)
 			req.Header.Set("Mc-Profile-Id", profile.UUID)
-			resp, err := doWithRetry(client, req, 3)
-			if err != nil {
-				return err
-			}
-			defer resp.Body.Close()
-			if resp.StatusCode != 200 {
-				return fmt.Errorf("failed to download PDF")
-			}
-			fmt.Printf("Downloading: %s\n", pdfTitle)
-			safePdfTitle := sanitizeFilename(pdfTitle)
-			pdfFile, err := os.Create(path.Join(outputDir, safePdfTitle+".pdf"))
-			if err != nil {
-				return err
-			}
-			defer pdfFile.Close()
-			_, err = io.Copy(pdfFile, resp.Body)
-			if err != nil {
+			if err := downloadAttachment(downloadClient, req, outputDir, pdfTitle, forceDownload); err != nil {
 				return err
 			}
 		}
@@ -1531,15 +1516,7 @@ func downloadChapterSubsOnly(client *http.Client, profileUUID string, outputDir 
 				continue
 			}
 
-			subFile, err := os.Create(subFilename)
-			if err != nil {
-				fmt.Printf("  Warning: failed to create subtitle file for %s: %v\n", track.Label, err)
-				continue
-			}
-
-			_, err = io.Copy(subFile, resp.Body)
-			subFile.Close()
-			if err != nil {
+			if err := saveFile(subFilename, resp.Body, resp.ContentLength); err != nil {
 				fmt.Printf("  Warning: failed to write subtitle file for %s: %v\n", track.Label, err)
 				continue
 			}
@@ -1776,14 +1753,7 @@ func downloadImage(client *http.Client, imageURL string, outputPath string) erro
 		return fmt.Errorf("failed to download image: status=%d", resp.StatusCode)
 	}
 
-	file, err := os.Create(outputPath)
-	if err != nil {
-		return err
-	}
-	defer file.Close()
-
-	_, err = io.Copy(file, resp.Body)
-	return err
+	return saveFile(outputPath, resp.Body, resp.ContentLength)
 }
 
 // NFO XML structures for Kodi/Plex/Jellyfin compatibility
